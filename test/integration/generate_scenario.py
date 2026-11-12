@@ -557,7 +557,10 @@ def _merge_kits(node: Node, output_dir: Path) -> None:
         dest = kits_dir / kit_dir.name
         if dest.exists():
             shutil.rmtree(dest)
-        shutil.copytree(kit_dir, dest)
+        shutil.copytree(
+            kit_dir, dest,
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+        )
 
 
 def _render_compose(scenario: dict, nodes: List[Node], output_dir: Path, image_tag: str) -> str:
@@ -577,6 +580,12 @@ def _render_compose(scenario: dict, nodes: List[Node], output_dir: Path, image_t
         env_vars = {}
         for contribution in node.contributions.values():
             env_vars.update(contribution.environment)
+        for key, env_name in (
+            ("stub_timeout", "STUB_TIMEOUT"),
+            ("stub_connect_retries", "STUB_CONNECT_RETRIES"),
+        ):
+            if scenario.get(key) is not None:
+                env_vars[env_name] = str(scenario[key])
         if env_vars:
             lines.append("    environment:")
             for key, value in env_vars.items():

@@ -26,6 +26,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario-id", required=True)
     parser.add_argument("--wait-time", type=int, default=None)
+    parser.add_argument(
+        "--stub-timeout", type=float, default=None,
+        help="Stub socket timeout in seconds (overrides scenario stub_timeout)",
+    )
+    parser.add_argument(
+        "--stub-connect-retries", type=int, default=None,
+        help="Stub connection attempts (overrides scenario stub_connect_retries)",
+    )
     parser.add_argument("--image-tag", default="main", required=False)
     args = parser.parse_args()
 
@@ -86,10 +94,12 @@ def main() -> int:
             if "messages" in scenario:
                 cmd += ["--messages", str(scenario["messages"])]
             # Slower plugins: raise the stubs' socket timeout / client connect retries.
-            if "stub_timeout" in scenario:
-                cmd += ["--stub-timeout", str(scenario["stub_timeout"])]
-            if "stub_connect_retries" in scenario:
-                cmd += ["--stub-connect-retries", str(scenario["stub_connect_retries"])]
+            stub_timeout = args.stub_timeout if args.stub_timeout is not None else scenario.get("stub_timeout")
+            stub_connect_retries = args.stub_connect_retries if args.stub_connect_retries is not None else scenario.get("stub_connect_retries")
+            if stub_timeout is not None:
+                cmd += ["--stub-timeout", str(stub_timeout)]
+            if stub_connect_retries is not None:
+                cmd += ["--stub-connect-retries", str(stub_connect_retries)]
             returncode = subprocess.run(cmd).returncode
 
         logs_dir = compose_path.parent / "logs"

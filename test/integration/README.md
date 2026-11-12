@@ -201,6 +201,25 @@ automatically and folds a FAILED result into the overall exit code.
 - **`scenarios/link_events/<scenario-id>.yaml`**: Optional per-scenario link-event ordering spec consumed by `link_events.py` - see [LINK_EVENTS_FORMAT.md](LINK_EVENTS_FORMAT.md)
 - **`generated/<scenario-id>/`**: Per-run output (compose file, merged kits, logs) - safe to delete between runs
 
+### Slow-Plugin Overrides
+
+Set these optional top-level fields in a scenario JSON file to allow longer
+TCP stub operations and more attempts to connect to the local race-cli port:
+
+```json
+"stub_timeout": 360,
+"stub_connect_retries": 180
+```
+
+`generate_scenario.py` includes them as `STUB_TIMEOUT` and
+`STUB_CONNECT_RETRIES` in each node's container environment. They therefore
+apply when running the generated Compose file directly as well as through
+`run_scenario.py`. The runner's `--stub-timeout` and `--stub-connect-retries`
+arguments override the scenario values. Omitting these fields preserves the
+stubs' built-in defaults. The separate scenario `timeout` field controls
+race-cli's `--timeout`, not the TCP stubs; size both timeouts for the expected
+exchange duration, including encoding and transport scheduling delays.
+
 - **`README.md`**: This file
 - **`TESTING_NEW_PLUGINS.md`**: Step-by-step walkthrough for writing a scenario that tests a newly developed plugin, including cross-plugin compositions
 
